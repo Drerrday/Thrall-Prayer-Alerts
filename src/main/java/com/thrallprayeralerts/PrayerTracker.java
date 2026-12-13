@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 final class PrayerTracker {
     private int previous = -1;

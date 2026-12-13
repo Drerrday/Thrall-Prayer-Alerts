@@ -1,7 +1,10 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
-import java.io.*;
-import java.nio.file.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.ByteArrayInputStream;
+import net.runelite.client.util.Filepath;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -13,7 +16,7 @@ import javax.swing.SwingUtilities;
 
 final class ThrallAudioManager {
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "Better Thrall Reminder audio");
+        Thread t = new Thread(r, "Thrall & Prayer Alerts audio");
         t.setDaemon(true);
         return t;
     });
@@ -21,14 +24,17 @@ final class ThrallAudioManager {
     private final AtomicLong prayerGeneration = new AtomicLong();
     private final AudioPlayer player;
     private final Map<ReminderSound, byte[]> cache = new EnumMap<>(ReminderSound.class);
-    private final Properties paths = new Properties();
-    private final Path settings;
-    private final BetterThrallReminderConfig config;
+    interface Directory {
+        Filepath get() throws IOException;
+    }
+
+    private final Directory directory;
+    private final ThrallPrayerAlertsConfig config;
     private final Consumer<String> status;
 
-    ThrallAudioManager(Path settings, BetterThrallReminderConfig config, Consumer<String> status, AudioPlayer player) {
+    ThrallAudioManager(Directory directory, ThrallPrayerAlertsConfig config, Consumer<String> status, AudioPlayer player) {
         this.player = player;
-        this.settings = settings;
+        this.directory = directory;
         this.config = config;
         this.status = status;
     }
@@ -37,32 +43,45 @@ final class ThrallAudioManager {
         SwingUtilities.invokeLater(() -> status.accept(text));
     }
 
-    void loadPaths(Consumer<Properties> show) {
+    private Filepath stored(Alert type) throws IOException {
+        return directory.get().joinSegment(type.name().toLowerCase(Locale.ROOT) + ".wav");
+    }
+
+    void checkSaved(Alert type, Consumer<Boolean> show) {
         worker.execute(() -> {
-            if (Files.isRegularFile(settings)) {
-                try (InputStream in = Files.newInputStream(settings)) {
-                    paths.load(in);
-                } catch (Exception e) { report("Cannot read saved paths"); }
+            try {
+                boolean saved = stored(type).isFile();
+                SwingUtilities.invokeLater(() -> show.accept(saved));
+            } catch (Exception e) {
+                report("Cannot access plugin folder");
             }
-            Properties copy = (Properties) paths.clone();
-            SwingUtilities.invokeLater(() -> show.accept(copy));
         });
     }
 
-    void save(Alert type, String path) {
+    void save(Alert type, Filepath selected, Consumer<Boolean> show) {
         if (worker.isShutdown()) return;
         worker.execute(() -> {
             try {
-                if (!path.isEmpty()) read(ReminderSound.CUSTOM, path);
-                Properties next = (Properties) paths.clone();
-                next.setProperty(type.name(), path);
-                Files.createDirectories(settings.getParent());
-                try (OutputStream out = Files.newOutputStream(settings)) {
-                    next.store(out, "Local WAV paths");
+                Filepath target = stored(type);
+                if (selected == null) {
+                    if (target.exists()) target.delete();
+                } else {
+                    byte[] wav = read(ReminderSound.CUSTOM, selected);
+                    Filepath folder = target.getParent();
+                    folder.createDirectories();
+                    Filepath temp = folder.createTempFile("import", ".wav");
+                    try {
+                        temp.write(wav);
+                        temp.moveTo(target, StandardCopyOption.REPLACE_EXISTING);
+                    } finally {
+                        if (temp.exists()) temp.delete();
+                    }
                 }
-                paths.putAll(next);
-                report("Saved on this device");
-            } catch (Exception e) { report("Not saved. Check WAV or folder"); }
+                SwingUtilities.invokeLater(() -> show.accept(selected != null));
+                report(selected == null ? "Copy cleared" : "WAV imported");
+            } catch (Exception e) {
+                report("Check WAV or plugin folder");
+            }
         });
     }
 
@@ -84,7 +103,7 @@ final class ThrallAudioManager {
             try {
                 sample = cache.get(sound);
                 if (sample == null) {
-                    sample = read(sound, paths.getProperty(type.name(), ""));
+                    sample = read(sound, sound == ReminderSound.CUSTOM ? stored(type) : null);
                     if (sound != ReminderSound.CUSTOM) cache.put(sound, sample);
                 }
             } catch (Exception e) {
@@ -117,15 +136,13 @@ final class ThrallAudioManager {
         worker.shutdownNow();
     }
 
-    static byte[] read(ReminderSound sound, String path) throws IOException {
+    static byte[] read(ReminderSound sound, Filepath file) throws IOException {
         InputStream stream;
         if (sound == ReminderSound.CUSTOM) {
-            Path file = Path.of(path);
-            if (!file.isAbsolute() || path.startsWith("//") || path.startsWith("\\\\")
-                || !path.toLowerCase(Locale.ROOT).endsWith(".wav")
-                || !Files.isRegularFile(file) || Files.size(file) > 8000000)
+            if (file == null || !file.getFileName().toLowerCase(Locale.ROOT).endsWith(".wav")
+                || !file.isFile() || file.size() > 8000000)
                 throw new IOException("Expected a local WAV");
-            stream = Files.newInputStream(file);
+            stream = file.openInputStream();
         } else {
             stream = ThrallAudioManager.class.getResourceAsStream("/" + sound.name().toLowerCase(Locale.ROOT) + ".wav");
             if (stream == null) throw new IOException("Missing resource");

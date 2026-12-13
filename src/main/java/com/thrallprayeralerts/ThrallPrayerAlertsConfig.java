@@ -1,9 +1,9 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import net.runelite.client.config.*;
 
 @ConfigGroup("betterthrallreminder")
-public interface BetterThrallReminderConfig extends Config {
+public interface ThrallPrayerAlertsConfig extends Config {
     @ConfigSection(name="General", description="General settings", position=0)
     String General = "general";
     @ConfigItem(keyName="enabled", name="Enable plugin", description="Track and notify", section=General, position=0)

@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import java.util.Locale;
 import java.util.regex.Matcher;

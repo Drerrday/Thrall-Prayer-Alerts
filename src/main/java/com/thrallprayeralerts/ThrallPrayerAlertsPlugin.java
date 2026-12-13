@@ -1,11 +1,10 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import com.google.inject.Provides;
 import javax.inject.Inject;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.VarbitID;
-import net.runelite.client.RuneLite;
 import net.runelite.client.audio.AudioPlayer;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -17,11 +16,11 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
-@PluginDescriptor(name="Better Thrall Reminder", description="Hear thrall warnings, expiration alerts and low Prayer reminders")
-public class BetterThrallReminderPlugin extends Plugin {
+@PluginDescriptor(internalName="thrall-prayer-alerts", name="Thrall & Prayer Alerts", description="Hear thrall warnings, expiration alerts and low Prayer reminders")
+public class ThrallPrayerAlertsPlugin extends Plugin {
     @Inject private AudioPlayer audioPlayer;
     @Inject private Client client;
-    @Inject private BetterThrallReminderConfig config;
+    @Inject private ThrallPrayerAlertsConfig config;
     @Inject private ClientToolbar toolbar;
     @Inject private OverlayManager overlays;
     private final PrayerTracker prayer = new PrayerTracker();
@@ -33,16 +32,15 @@ public class BetterThrallReminderPlugin extends Plugin {
     private boolean loading;
 
     @Provides
-    BetterThrallReminderConfig provideConfig(ConfigManager manager) {
-        return manager.getConfig(BetterThrallReminderConfig.class);
+    ThrallPrayerAlertsConfig provideConfig(ConfigManager manager) {
+        return manager.getConfig(ThrallPrayerAlertsConfig.class);
     }
 
     @Override protected void startUp() {
         SoundPanel panel = new SoundPanel();
-        audio = new ThrallAudioManager(RuneLite.RUNELITE_DIR.toPath()
-            .resolve("better-thrall-reminder/local.properties"), config, panel::status, audioPlayer);
+        audio = new ThrallAudioManager(this::getPluginDirectory, config, panel::status, audioPlayer);
         panel.bind(audio);
-        button = NavigationButton.builder().tooltip("Better Thrall Reminder")
+        button = NavigationButton.builder().tooltip("Thrall & Prayer Alerts")
             .icon(SoundPanel.icon()).panel(panel).priority(7).build();
         toolbar.addNavigation(button);
         overlays.add(overlay);

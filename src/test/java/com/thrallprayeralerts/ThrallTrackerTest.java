@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -116,7 +116,7 @@ public class ThrallTrackerTest {
     }
 
     @Test public void defaultSettings() {
-        BetterThrallReminderConfig c = new BetterThrallReminderConfig() {};
+        ThrallPrayerAlertsConfig c = new ThrallPrayerAlertsConfig() {};
         assertTrue(c.enabled() && c.warning() && c.expiration());
         assertFalse(c.timer() || c.chat());
         assertEquals(5, c.seconds());

@@ -1,10 +1,10 @@
-# <img src="icon.png" width="48" height="48" alt=""> Better Thrall Reminder
+# <img src="icon.png" width="48" height="48" alt=""> Thrall & Prayer Alerts
 
 Hear when your thrall is about to expire, when it leaves, and when your Prayer runs low. This RuneLite plugin tracks your own Ghost, Skeleton and Zombie thralls at all three tiers. Low Prayer works even when you have no thrall.
 
 ## Choose your alerts
 
-Open the gear beside **Better Thrall Reminder** in RuneLite. Each alert has its own switch, sound and volume. All three start enabled at 80% volume.
+Open the gear beside **Thrall & Prayer Alerts** in RuneLite. Each alert has its own switch, sound and volume. All three start enabled at 80% volume.
 
 | Alert | When it plays | Default recording |
 | --- | --- | --- |
@@ -28,15 +28,15 @@ Changing the lead time leaves the spoken words unchanged. For a longer warning, 
 
 ### Use a custom WAV
 
-1. In the sidebar, find the alert you want and click **Browse** or paste an absolute file path.
-2. Click **Save**, then select **Custom Sound** in that alert’s settings.
-3. Return to the sidebar and click the matching **Test** button. To clear a saved path, save an empty field.
+1. Click **Import WAV** beside the alert in the sidebar. Select a file in RuneLite’s chooser.
+2. Choose **Custom Sound** in the matching alert’s settings.
+3. Use the sidebar **Test** button to preview it. **Clear** removes the imported copy and leaves the original intact.
 
 Use a local PCM WAV up to 15 seconds and 8 MB. For best compatibility, choose 16-bit mono or stereo at 44.1 kHz. Convert MP3 files to WAV first. If a preview is silent, check the sidebar status, alert volume and system audio output.
 
 RuneLite handles audio playback. Short clips work best because a recording that has started can finish after another alert starts or the plugin is disabled. Volume adjustment depends on your audio device supporting gain control. Setting volume to zero always silences the alert.
 
-The plugin stores file paths in `better-thrall-reminder/local.properties` inside the RuneLite directory. Profiles on the same device share these paths. The plugin makes no network requests.
+RuneLite stores one validated copy per alert under `plugin-data/thrall-prayer-alerts` in its data folder. Profiles on the same device share these copies. Import again if you edit the original or upgrade from the earlier version that stored absolute paths. The plugin makes no network requests.
 
 ## How timing works
 
@@ -70,4 +70,4 @@ For testing, see the [in-game checklist](TESTING.md) and the local Gradle report
 
 ## Credits and licensing
 
-[Drerrday](https://github.com/Drerrday) created all nine bundled recordings. The [audio terms](AUDIO-LICENSE.md) cover their use with Better Thrall Reminder. The plugin code uses the [BSD 2-Clause License](LICENSE).
+[Drerrday](https://github.com/Drerrday) created all nine bundled recordings. The [audio terms](THIRD_PARTY_NOTICES) cover their use with Thrall & Prayer Alerts. The plugin code uses the [BSD 2-Clause License](LICENSE).

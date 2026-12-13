@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 public enum ReminderSound {
     FIVE_SECONDS("5 Seconds"),

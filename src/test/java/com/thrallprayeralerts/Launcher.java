@@ -1,11 +1,11 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import net.runelite.client.RuneLite;
 import net.runelite.client.externalplugins.ExternalPluginManager;
 
 public class Launcher {
     public static void main(String[] args) throws Exception {
-        ExternalPluginManager.loadBuiltin(BetterThrallReminderPlugin.class);
+        ExternalPluginManager.loadBuiltin(ThrallPrayerAlertsPlugin.class);
         RuneLite.main(args);
     }
 }

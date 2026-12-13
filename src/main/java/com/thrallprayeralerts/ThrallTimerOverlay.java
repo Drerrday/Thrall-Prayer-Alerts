@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import java.awt.*;
 import net.runelite.client.ui.overlay.*;

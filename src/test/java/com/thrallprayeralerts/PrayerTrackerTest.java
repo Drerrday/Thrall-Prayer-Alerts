@@ -1,4 +1,4 @@
-package com.betterthrallreminder;
+package com.thrallprayeralerts;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -34,11 +34,11 @@ public class PrayerTrackerTest {
     }
 
     @Test public void defaultsAndBuiltInSound() throws Exception {
-        BetterThrallReminderConfig c = new BetterThrallReminderConfig() {};
+        ThrallPrayerAlertsConfig c = new ThrallPrayerAlertsConfig() {};
         assertTrue(c.lowPrayer());
         assertEquals(10, c.prayerThreshold());
         assertEquals(80, c.prayerVolume());
         assertEquals(ReminderSound.PRAYER_LOW, c.prayerSound());
-        assertTrue(ThrallAudioManager.read(c.prayerSound(), "").length > 0);
+        assertTrue(ThrallAudioManager.read(c.prayerSound(), null).length > 0);
     }
 }
