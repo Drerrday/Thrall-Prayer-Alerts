@@ -6,6 +6,7 @@ import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.RuneLite;
+import net.runelite.client.audio.AudioPlayer;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -18,6 +19,7 @@ import net.runelite.client.util.Text;
 
 @PluginDescriptor(name="Better Thrall Reminder", description="Hear thrall warnings, expiration alerts and low Prayer reminders")
 public class BetterThrallReminderPlugin extends Plugin {
+    @Inject private AudioPlayer audioPlayer;
     @Inject private Client client;
     @Inject private BetterThrallReminderConfig config;
     @Inject private ClientToolbar toolbar;
@@ -38,7 +40,7 @@ public class BetterThrallReminderPlugin extends Plugin {
     @Override protected void startUp() {
         SoundPanel panel = new SoundPanel();
         audio = new ThrallAudioManager(RuneLite.RUNELITE_DIR.toPath()
-            .resolve("better-thrall-reminder/local.properties"), config, panel::status);
+            .resolve("better-thrall-reminder/local.properties"), config, panel::status, audioPlayer);
         panel.bind(audio);
         button = NavigationButton.builder().tooltip("Better Thrall Reminder")
             .icon(SoundPanel.icon()).panel(panel).priority(7).build();

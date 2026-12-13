@@ -34,6 +34,8 @@ Changing the lead time leaves the spoken words unchanged. For a longer warning, 
 
 Use a local PCM WAV up to 15 seconds and 8 MB. For best compatibility, choose 16-bit mono or stereo at 44.1 kHz. Convert MP3 files to WAV first. If a preview is silent, check the sidebar status, alert volume and system audio output.
 
+RuneLite handles audio playback. Short clips work best because a recording that has started can finish after another alert starts or the plugin is disabled. Volume adjustment depends on your audio device supporting gain control. Setting volume to zero always silences the alert.
+
 The plugin stores file paths in `better-thrall-reminder/local.properties` inside the RuneLite directory. Profiles on the same device share these paths. The plugin makes no network requests.
 
 ## How timing works

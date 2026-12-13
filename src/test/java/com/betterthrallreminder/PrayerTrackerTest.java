@@ -39,6 +39,6 @@ public class PrayerTrackerTest {
         assertEquals(10, c.prayerThreshold());
         assertEquals(80, c.prayerVolume());
         assertEquals(ReminderSound.PRAYER_LOW, c.prayerSound());
-        assertTrue(ThrallAudioManager.read(c.prayerSound(), "").pcm.length > 0);
+        assertTrue(ThrallAudioManager.read(c.prayerSound(), "").length > 0);
     }
 }

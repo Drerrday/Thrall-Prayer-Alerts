@@ -6,7 +6,9 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
-import javax.sound.sampled.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import net.runelite.client.audio.AudioPlayer;
 import javax.swing.SwingUtilities;
 
 final class ThrallAudioManager {
@@ -17,18 +19,15 @@ final class ThrallAudioManager {
     });
     private final AtomicLong thrallGeneration = new AtomicLong();
     private final AtomicLong prayerGeneration = new AtomicLong();
-    private final ExecutorService playback = Executors.newFixedThreadPool(2, r -> {
-        Thread t = new Thread(r, "Reminder playback");
-        t.setDaemon(true);
-        return t;
-    });
-    private final Map<ReminderSound, Sample> cache = new EnumMap<>(ReminderSound.class);
+    private final AudioPlayer player;
+    private final Map<ReminderSound, byte[]> cache = new EnumMap<>(ReminderSound.class);
     private final Properties paths = new Properties();
     private final Path settings;
     private final BetterThrallReminderConfig config;
     private final Consumer<String> status;
 
-    ThrallAudioManager(Path settings, BetterThrallReminderConfig config, Consumer<String> status) {
+    ThrallAudioManager(Path settings, BetterThrallReminderConfig config, Consumer<String> status, AudioPlayer player) {
+        this.player = player;
         this.settings = settings;
         this.config = config;
         this.status = status;
@@ -81,7 +80,7 @@ final class ThrallAudioManager {
         long id = generation.incrementAndGet();
         worker.execute(() -> {
             if (id != generation.get()) return;
-            Sample sample;
+            byte[] sample;
             try {
                 sample = cache.get(sound);
                 if (sample == null) {
@@ -92,38 +91,22 @@ final class ThrallAudioManager {
                 report("Check the selected WAV");
                 return;
             }
-            Sample selected = sample;
-            // Keep file work responsive while simultaneous Prayer and thrall alerts play.
+            if (id != generation.get()) return;
             try {
-                playback.execute(() -> output(selected, volume, generation, id, preview));
-            } catch (RejectedExecutionException ignored) { /* Plugin stopped. */ }
+                player.play(new ByteArrayInputStream(sample), gain(volume));
+                if (preview) report("Playing preview");
+            } catch (Exception e) {
+                report("Check WAV or audio output");
+            }
         });
     }
 
-    private void output(Sample sample, int volume, AtomicLong generation, long id, boolean preview) {
-        if (id != generation.get()) return;
-        try {
-            byte[] data = sample.pcm.clone();
-            for (int i = 0; i < data.length; i += 2) {
-                int value = (short)((data[i] & 255) | data[i+1] << 8);
-                value = value * Math.min(100, volume) / 100;
-                data[i] = (byte)value;
-                data[i+1] = (byte)(value >> 8);
-            }
-            if (id != generation.get()) return;
-            try (SourceDataLine line = AudioSystem.getSourceDataLine(sample.format)) {
-                line.open(sample.format, sample.format.getFrameSize() * 2048);
-                line.start();
-                for (int pos = 0; pos < data.length && id == generation.get();) {
-                    pos += line.write(data, pos, Math.min(1024, data.length - pos));
-                }
-                if (id == generation.get()) line.drain();
-                else line.flush();
-            }
-            if (preview) report("Preview complete");
-        } catch (Exception e) { report("Audio output unavailable"); }
+    // AudioPlayer uses decibels. Zero volume skips playback entirely.
+    static float gain(int volume) {
+        return (float) (20 * Math.log10(Math.min(100, volume) / 100.0));
     }
 
+    // RuneLite owns active clips. Invalidate only requests still in the queue.
     void stop() {
         thrallGeneration.incrementAndGet();
         prayerGeneration.incrementAndGet();
@@ -132,19 +115,9 @@ final class ThrallAudioManager {
     void close() {
         stop();
         worker.shutdownNow();
-        playback.shutdownNow();
     }
 
-    static final class Sample {
-        final AudioFormat format;
-        final byte[] pcm;
-        Sample(AudioFormat format, byte[] pcm) {
-            this.format = format;
-            this.pcm = pcm;
-        }
-    }
-
-    static Sample read(ReminderSound sound, String path) throws Exception {
+    static byte[] read(ReminderSound sound, String path) throws IOException {
         InputStream stream;
         if (sound == ReminderSound.CUSTOM) {
             Path file = Path.of(path);
@@ -159,24 +132,44 @@ final class ThrallAudioManager {
         }
         try (InputStream in = stream) {
             byte[] raw = in.readNBytes(8000001);
-            if (raw.length > 8000000 || AudioSystem.getAudioFileFormat(new ByteArrayInputStream(raw)).getType()
-                != AudioFileFormat.Type.WAVE) throw new IOException("Invalid WAV");
-            try (AudioInputStream source = AudioSystem.getAudioInputStream(new ByteArrayInputStream(raw))) {
-                AudioFormat f = source.getFormat();
-                int channels = f.getChannels();
-                float rate = f.getSampleRate();
-                long frames = source.getFrameLength();
-                if (channels < 1 || channels > 2 || !(rate >= 8000 && rate <= 96000)
-                    || frames <= 0 || frames > rate * 15 || f.getFrameSize() <= 0
-                    || frames * f.getFrameSize() > raw.length) throw new IOException("Invalid dimensions");
-                AudioFormat target = new AudioFormat(rate, 16, channels, true, false);
-                try (AudioInputStream decoded = AudioSystem.getAudioInputStream(target, source)) {
-                    int length = (int)frames * target.getFrameSize();
-                    byte[] pcm = decoded.readNBytes(length);
-                    if (pcm.length != length) throw new EOFException();
-                    return new Sample(target, pcm);
-                }
-            }
+            validateWav(raw);
+            return raw;
         }
+    }
+
+    // Check PCM dimensions before handing the same bounded bytes to RuneLite.
+    // Walk RIFF chunks because recordings can contain metadata before the audio.
+    private static void validateWav(byte[] raw) throws IOException {
+        ByteBuffer wav = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
+        if (raw.length < 44 || raw.length > 8000000 || wav.getInt(0) != 0x46464952
+            || wav.getInt(4) != raw.length - 8 || wav.getInt(8) != 0x45564157)
+            throw new IOException("Invalid RIFF/WAVE header");
+
+        int frameSize = 0;
+        int rate = 0;
+        for (int pos = 12; pos <= raw.length - 8;) {
+            int tag = wav.getInt(pos);
+            int length = wav.getInt(pos + 4);
+            pos += 8;
+            if (length < 0 || length > raw.length - pos) throw new IOException("Truncated chunk");
+            if (tag == 0x20746d66) { // fmt
+                if (length < 16 || frameSize != 0 || wav.getShort(pos) != 1)
+                    throw new IOException("Expected PCM");
+                int channels = wav.getShort(pos + 2);
+                rate = wav.getInt(pos + 4);
+                frameSize = wav.getShort(pos + 12);
+                int bits = wav.getShort(pos + 14);
+                if (channels < 1 || channels > 2 || rate < 8000 || rate > 96000
+                    || bits < 8 || bits > 32 || bits % 8 != 0 || frameSize != channels * bits / 8
+                    || wav.getInt(pos + 8) != rate * frameSize)
+                    throw new IOException("Invalid PCM format");
+            } else if (tag == 0x61746164) { // data
+                if (frameSize == 0 || length == 0 || length % frameSize != 0 || length / frameSize > rate * 15)
+                    throw new IOException("Invalid recording length");
+                return;
+            }
+            pos += length + (length & 1);
+        }
+        throw new IOException("Missing audio data");
     }
 }
