@@ -1,0 +1,27 @@
+plugins { id 'java' }
+group = 'com.betterthrallreminder'
+version = '1.2.0'
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content { includeGroupByRegex 'net[.]runelite.*' }
+    }
+    mavenCentral()
+}
+def rl = '1.13.10'
+dependencies {
+    compileOnly "net.runelite:client:$rl"
+    testImplementation "net.runelite:client:$rl"
+    testImplementation 'junit:junit:4.13.2'
+    testRuntimeOnly "net.runelite:jshell:$rl"
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.betterthrallreminder.Launcher'
+    jvmArgs '-ea'
+    args '--developer-mode', '--debug'
+}
