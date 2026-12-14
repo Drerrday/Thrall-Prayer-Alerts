@@ -20,6 +20,12 @@ final class ThrallAudioManager {
         t.setDaemon(true);
         return t;
     });
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ThrallAudioManager.class);
+    private final AtomicLong damageGeneration = new AtomicLong();
+    private final Semaphore damageSlots = new Semaphore(8);
+    private final Queue<Long> damageEnds = new PriorityQueue<>();
+    private byte[] damageDefault;
+    private boolean warned;
     private final AtomicLong thrallGeneration = new AtomicLong();
     private final AtomicLong prayerGeneration = new AtomicLong();
     private final AudioPlayer player;
@@ -85,6 +91,10 @@ final class ThrallAudioManager {
     }
 
     void play(Alert type, boolean preview) {
+        if (type == Alert.DAMAGE) {
+            playDamage(preview);
+            return;
+        }
         boolean warning = type == Alert.WARNING;
         boolean prayer = type == Alert.PRAYER;
         AtomicLong generation = prayer ? prayerGeneration : thrallGeneration;
@@ -118,6 +128,62 @@ final class ThrallAudioManager {
         });
     }
 
+    void cancelDamage() {
+        damageGeneration.incrementAndGet();
+    }
+
+    private void playDamage(boolean preview) {
+        int volume = config.damageVolume();
+        if (volume <= 0) {
+            if (preview) report("Volume is zero");
+            return;
+        }
+        boolean custom = config.damageSound() == DamageSound.CUSTOM;
+        long id = damageGeneration.get();
+        if (worker.isShutdown() || !damageSlots.tryAcquire()) return;
+        worker.execute(() -> {
+            try {
+                if (id != damageGeneration.get()) return;
+                // RuneLite owns the clips. Bound both queued requests and overlapping recordings.
+                long now = System.nanoTime();
+                while (!damageEnds.isEmpty() && damageEnds.peek() <= now) damageEnds.remove();
+                if (damageEnds.size() >= 8) return;
+                if (custom) {
+                    try {
+                        startDamage(read(ReminderSound.CUSTOM, stored(Alert.DAMAGE)), volume, id);
+                        warned = false;
+                        return;
+                    } catch (Exception ex) {
+                        if (!warned) LOG.warn("Cannot play damage.wav, using bundled audio", ex);
+                        warned = true;
+                        if (preview) report("Custom WAV unavailable. Playing the default sound.");
+                    }
+                }
+                if (damageDefault == null) {
+                    try (InputStream in = getClass().getResourceAsStream("/high_damage_alert.wav")) {
+                        if (in == null) throw new IOException("Missing high_damage_alert.wav");
+                        byte[] bytes = in.readNBytes(8000001);
+                        validateWav(bytes);
+                        damageDefault = bytes;
+                    }
+                }
+                startDamage(damageDefault, volume, id);
+            } catch (Exception ex) {
+                LOG.warn("Cannot play high damage alert", ex);
+                if (preview) report("Check the high damage recording or audio output.");
+            } finally {
+                damageSlots.release();
+            }
+        });
+    }
+
+    private void startDamage(byte[] bytes, int volume, long id) throws Exception {
+        long duration = validateWav(bytes);
+        if (id != damageGeneration.get()) return;
+        player.play(new ByteArrayInputStream(bytes), gain(volume));
+        damageEnds.add(System.nanoTime() + duration);
+    }
+
     // AudioPlayer uses decibels. Zero volume skips playback entirely.
     static float gain(int volume) {
         return (float) (20 * Math.log10(Math.min(100, volume) / 100.0));
@@ -125,6 +191,7 @@ final class ThrallAudioManager {
 
     // RuneLite owns active clips. Invalidate only requests still in the queue.
     void stop() {
+        cancelDamage();
         thrallGeneration.incrementAndGet();
         prayerGeneration.incrementAndGet();
     }
@@ -154,7 +221,7 @@ final class ThrallAudioManager {
 
     // Check PCM dimensions before handing the same bounded bytes to RuneLite.
     // Walk RIFF chunks because recordings can contain metadata before the audio.
-    private static void validateWav(byte[] raw) throws IOException {
+    private static long validateWav(byte[] raw) throws IOException {
         ByteBuffer wav = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN);
         if (raw.length < 44 || raw.length > 8000000 || wav.getInt(0) != 0x46464952
             || wav.getInt(4) != raw.length - 8 || wav.getInt(8) != 0x45564157)
@@ -181,7 +248,7 @@ final class ThrallAudioManager {
             } else if (tag == 0x61746164) { // data
                 if (frameSize == 0 || length == 0 || length % frameSize != 0 || length / frameSize > rate * 15)
                     throw new IOException("Invalid recording length");
-                return;
+                return TimeUnit.SECONDS.toNanos(length / frameSize) / rate;
             }
             pos += length + (length & 1);
         }

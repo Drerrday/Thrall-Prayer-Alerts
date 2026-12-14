@@ -7,3 +7,7 @@ With no thrall, set the threshold to 10 and drain Prayer from 11 to 10. Check fo
 3. Repeat with each switch combination and identical sounds. Change volume, lead time and sound mid-summon. Recast after cooldown and check for a fresh timer without a stale expiration.
 4. Attempt a failed cast and observe another player's summon. Neither should start tracking. Enable mid-summon, hop, log out and disable during playback.
 5. In ToA and ToB, cross rooms while active. Check for false alerts on loading, continued tracking with stable state, and a single alert on an early clear in stable gameplay. Compare several cycles under load.
+
+## High damage
+
+Test in normal combat, a boss encounter, a raid and PvP. At 30 HP, compare single hits of 29, 30 and 31 and two separate hits of 20. Check that healing, poison, venom and hits on other actors are silent. Raise the threshold to 40, test a 1000 ms cooldown, then reset it to zero. Verify mute, disable, re-enable, custom WAV replacement, fallback after clearing and simultaneous Prayer and thrall sounds.

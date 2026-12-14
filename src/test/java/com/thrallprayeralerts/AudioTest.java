@@ -140,4 +140,69 @@ public class AudioTest {
             restarted.close();
         }
     }
+
+    @Test public void damageAudioFollowsLiveSelectionAndFallsBack() throws Exception {
+        class Settings implements ThrallPrayerAlertsConfig {
+            DamageSound sound = DamageSound.DEFAULT;
+            public DamageSound damageSound() { return sound; }
+            public int damageVolume() { return 50; }
+        }
+        Settings config = new Settings();
+        BlockingQueue<byte[]> clips = new LinkedBlockingQueue<>();
+        BlockingQueue<Float> gains = new LinkedBlockingQueue<>();
+        AudioPlayer player = new AudioPlayer() {
+            @Override public void play(InputStream in, float gain) throws IOException {
+                gains.add(gain);
+                clips.add(in.readAllBytes());
+            }
+        };
+        byte[] bundled;
+        try (InputStream in = getClass().getResourceAsStream("/high_damage_alert.wav")) {
+            bundled = in.readAllBytes();
+        }
+        ThrallAudioManager audio = new ThrallAudioManager(() -> dir, config, msg -> {}, player);
+        try {
+            audio.play(Alert.DAMAGE, false);
+            audio.play(Alert.DAMAGE, false);
+            assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
+            assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
+            config.sound = DamageSound.CUSTOM;
+            audio.play(Alert.DAMAGE, false);
+            assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
+            Filepath file = dir.joinSegment("damage.wav");
+            byte[] custom = ThrallAudioManager.read(ReminderSound.CHECK_THRALL, null);
+            file.write(custom);
+            audio.play(Alert.DAMAGE, false);
+            assertArrayEquals(custom, clips.poll(3, TimeUnit.SECONDS));
+            file.write("corrupt");
+            audio.play(Alert.DAMAGE, false);
+            assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
+            for (int i = 0; i < 5; i++) assertEquals(-6.02f, gains.remove(), 0.01f);
+        } finally {
+            audio.close();
+        }
+    }
+
+    @Test public void damageBurstIsBoundedAndPrayerStillPlays() throws Exception {
+        BlockingQueue<byte[]> clips = new LinkedBlockingQueue<>();
+        AudioPlayer player = new AudioPlayer() {
+            @Override public void play(InputStream in, float gain) throws IOException {
+                clips.add(in.readAllBytes());
+            }
+        };
+        ThrallAudioManager audio = new ThrallAudioManager(() -> dir, new ThrallPrayerAlertsConfig() {}, msg -> {}, player);
+        try {
+            for (int i = 0; i < 100; i++) audio.play(Alert.DAMAGE, false);
+            audio.play(Alert.PRAYER, false);
+            byte[] prayer = ThrallAudioManager.read(ReminderSound.PRAYER_LOW, null);
+            for (int i = 0; i < 8; i++) {
+                byte[] clip = clips.poll(3, TimeUnit.SECONDS);
+                assertNotNull(clip);
+                assertFalse(Arrays.equals(prayer, clip));
+            }
+            assertArrayEquals(prayer, clips.poll(3, TimeUnit.SECONDS));
+        } finally {
+            audio.close();
+        }
+    }
 }

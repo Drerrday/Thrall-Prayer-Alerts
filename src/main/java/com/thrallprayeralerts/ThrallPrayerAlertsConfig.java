@@ -74,4 +74,28 @@ public interface ThrallPrayerAlertsConfig extends Config {
         description="Turn on to listen now and when changing sounds. For Custom Sound, open WAV controls.",
         section=PRAYER, position=4)
     default boolean prayerPreview() { return false; }
+
+    @ConfigSection(name="High Damage Alerts", description="Single hits on your player", position=4)
+    String DAMAGE = "damage";
+
+    @ConfigItem(keyName="damageEnabled", name="Enable high damage alert", description="Play a sound on qualifying hits", section=DAMAGE, position=0)
+    default boolean damageEnabled() { return true; }
+
+    @Range(min=1)
+    @ConfigItem(keyName="damageThreshold", name="Damage threshold", description="Minimum HP lost in one hit", section=DAMAGE, position=1)
+    default int damageThreshold() { return 30; }
+
+    @ConfigItem(keyName="damageSound", name="High damage sound", description="Select Custom Sound to import a WAV. Default contains profanity.", section=DAMAGE, position=2)
+    default DamageSound damageSound() { return DamageSound.DEFAULT; }
+
+    @Range(min=0, max=100)
+    @ConfigItem(keyName="damageVolume", name="Alert volume", description="Volume in percent", section=DAMAGE, position=3)
+    default int damageVolume() { return 100; }
+
+    @ConfigItem(keyName="damagePreview", name="Preview sound", description="Listen to the recording or manage a custom WAV", section=DAMAGE, position=4)
+    default boolean damagePreview() { return false; }
+
+    @Range(min=0)
+    @ConfigItem(keyName="damageCooldown", name="Alert cooldown (ms)", description="Minimum milliseconds between alerts. Zero allows consecutive hits.", section=DAMAGE, position=5)
+    default int damageCooldown() { return 0; }
 }

@@ -37,7 +37,7 @@ final class SoundSettings {
         // Let the settings dropdown close before showing any dialogs.
         SwingUtilities.invokeLater(() -> {
             if (closed) return;
-            if (sound(type) == ReminderSound.CUSTOM) {
+            if (custom(type)) {
                 audio.checkSaved(type, saved -> manage(type, saved, audio));
             } else if (preview(type, config)) {
                 audio.play(type, true);
@@ -56,18 +56,20 @@ final class SoundSettings {
     }
 
     private static boolean preview(Alert type, ThrallPrayerAlertsConfig config) {
+        if (type == Alert.DAMAGE) return config.damagePreview();
         return type == Alert.WARNING ? config.warningPreview()
             : type == Alert.EXPIRATION ? config.expirationPreview() : config.prayerPreview();
     }
 
-    private ReminderSound sound(Alert type) {
-        return type == Alert.WARNING ? config.warningSound()
-            : type == Alert.EXPIRATION ? config.expirationSound() : config.prayerSound();
+    private boolean custom(Alert type) {
+        if (type == Alert.DAMAGE) return config.damageSound() == DamageSound.CUSTOM;
+        return (type == Alert.WARNING ? config.warningSound()
+            : type == Alert.EXPIRATION ? config.expirationSound() : config.prayerSound()) == ReminderSound.CUSTOM;
     }
 
     private void manage(Alert type, boolean saved, ThrallAudioManager audio) {
-        if (closed || sound(type) != ReminderSound.CUSTOM) return;
-        String label = type == Alert.WARNING ? "Warning" : type == Alert.PRAYER ? "Low Prayer" : "Expiration";
+        if (closed || !custom(type)) return;
+        String label = type == Alert.DAMAGE ? "High damage" : type == Alert.WARNING ? "Warning" : type == Alert.PRAYER ? "Low Prayer" : "Expiration";
         String title = label + " custom sound";
         if (saved) {
             String[] choices = {"Preview", "Replace WAV", "Clear copy", "Close"};
@@ -76,7 +78,8 @@ final class SoundSettings {
             if (closed) return;
             if (choice == 0) audio.play(type, true);
             if (choice == 2 && JOptionPane.showConfirmDialog(parent,
-                "Remove the saved copy? This alert will be silent until you select another sound.",
+                type == Alert.DAMAGE ? "Remove the saved copy and use the default sound?"
+                    : "Remove the saved copy? This alert will be silent until you select another sound.",
                 title, JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION && !closed) {
                 audio.save(type, null, ignored -> {});
             }
@@ -87,11 +90,11 @@ final class SoundSettings {
             .showDialog(parent);
         if (closed) return;
         if (files == null || files.isEmpty()) {
-            if (!saved) error("No custom WAV selected. Choose a built-in sound or toggle Preview sound on to import a WAV.");
+            if (!saved) error(type == Alert.DAMAGE ? "No WAV selected. The default sound will play." : "No custom WAV selected. Choose a built-in sound or toggle Preview sound on to import a WAV.");
             return;
         }
         audio.save(type, files.get(0), imported -> {
-            if (closed || !imported || sound(type) != ReminderSound.CUSTOM) return;
+            if (closed || !imported || !custom(type)) return;
             if (preview(type, config)) audio.play(type, true);
             else JOptionPane.showMessageDialog(parent, "WAV imported for " + label + ". Turn on Preview sound to test it.",
                 title, JOptionPane.INFORMATION_MESSAGE);

@@ -14,12 +14,13 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
-@PluginDescriptor(internalName="thrall-prayer-alerts", name="Thrall & Prayer Alerts", description="Hear thrall warnings, expiration alerts and low Prayer reminders")
+@PluginDescriptor(internalName="thrall-prayer-alerts", name="Thrall & Prayer Alerts", description="Hear thrall warnings, expiration alerts, low Prayer reminders and high damage alerts")
 public class ThrallPrayerAlertsPlugin extends Plugin {
     @Inject private AudioPlayer audioPlayer;
     @Inject private Client client;
     @Inject private ThrallPrayerAlertsConfig config;
     @Inject private OverlayManager overlays;
+    private final DamageTracker damage = new DamageTracker();
     private final PrayerTracker prayer = new PrayerTracker();
     private final ThrallTracker tracker = new ThrallTracker();
     private final ThrallTimerOverlay overlay = new ThrallTimerOverlay();
@@ -49,6 +50,7 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     private void clear() {
         tracker.reset();
         prayer.reset();
+        damage.reset();
         pending = null;
         loading = false;
         overlay.line = null;
@@ -58,7 +60,10 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     @Subscribe public synchronized void onConfigChanged(ConfigChanged e) {
         if (!"betterthrallreminder".equals(e.getGroup())) return;
         if ("enabled".equals(e.getKey())) clear();
-        else settings.changed(e, audio);
+        else if ("damageEnabled".equals(e.getKey())) {
+            damage.reset();
+            audio.cancelDamage();
+        } else settings.changed(e, audio);
     }
 
     @Subscribe public synchronized void onGameStateChanged(GameStateChanged e) {
@@ -73,6 +78,14 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
             && e.getType() != ChatMessageType.SPAM)) return;
         String name = ThrallTracker.parse(Text.removeTags(e.getMessage()));
         if (name != null) pending = name;
+    }
+
+    @Subscribe public synchronized void onHitsplatApplied(HitsplatApplied event) {
+        boolean local = event.getActor() != null && event.getActor() == client.getLocalPlayer();
+        Hitsplat hit = event.getHitsplat();
+        if (damage.accept(local, hit.getHitsplatType(), hit.getAmount(), config, System.nanoTime())) {
+            audio.play(Alert.DAMAGE, false);
+        }
     }
 
     @Subscribe public synchronized void onGameTick(GameTick e) {
