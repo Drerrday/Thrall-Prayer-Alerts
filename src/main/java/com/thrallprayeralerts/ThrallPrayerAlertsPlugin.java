@@ -11,8 +11,6 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.ClientToolbar;
-import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.Text;
 
@@ -21,12 +19,11 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     @Inject private AudioPlayer audioPlayer;
     @Inject private Client client;
     @Inject private ThrallPrayerAlertsConfig config;
-    @Inject private ClientToolbar toolbar;
     @Inject private OverlayManager overlays;
     private final PrayerTracker prayer = new PrayerTracker();
     private final ThrallTracker tracker = new ThrallTracker();
     private final ThrallTimerOverlay overlay = new ThrallTimerOverlay();
-    private NavigationButton button;
+    private SoundSettings settings;
     private ThrallAudioManager audio;
     private String pending;
     private boolean loading;
@@ -37,19 +34,15 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     }
 
     @Override protected void startUp() {
-        SoundPanel panel = new SoundPanel();
-        audio = new ThrallAudioManager(this::getPluginDirectory, config, panel::status, audioPlayer);
-        panel.bind(audio);
-        button = NavigationButton.builder().tooltip("Thrall & Prayer Alerts")
-            .icon(SoundPanel.icon()).panel(panel).priority(7).build();
-        toolbar.addNavigation(button);
+        settings = new SoundSettings(client.getCanvas(), config);
+        audio = new ThrallAudioManager(this::getPluginDirectory, config, settings::error, audioPlayer);
         overlays.add(overlay);
     }
 
     @Override protected synchronized void shutDown() {
         clear();
         audio.close();
-        toolbar.removeNavigation(button);
+        settings.close();
         overlays.remove(overlay);
     }
 
@@ -63,7 +56,9 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     }
 
     @Subscribe public synchronized void onConfigChanged(ConfigChanged e) {
-        if ("betterthrallreminder".equals(e.getGroup()) && "enabled".equals(e.getKey())) clear();
+        if (!"betterthrallreminder".equals(e.getGroup())) return;
+        if ("enabled".equals(e.getKey())) clear();
+        else settings.changed(e, audio);
     }
 
     @Subscribe public synchronized void onGameStateChanged(GameStateChanged e) {

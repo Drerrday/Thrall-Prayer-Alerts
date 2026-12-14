@@ -16,7 +16,7 @@ For a quiet setup, turn on **Chat notifications** and set the volume of any aler
 
 ## Pick a recording
 
-Click the mint ghost in the RuneLite sidebar to test each sound. You can preview an alert even when its switch is off.
+Keep the plugin enabled and turn on **Preview sound** in any alert section to hear its recording. While preview is on, selecting another built-in sound plays it immediately. Switch preview off and back on to replay. You can preview an alert even when its own alert switch is off.
 
 All nine recordings are available for every alert.
 
@@ -28,11 +28,11 @@ Changing the lead time leaves the spoken words unchanged. For a longer warning, 
 
 ### Use a custom WAV
 
-1. Click **Import WAV** beside the alert in the sidebar. Select a file in RuneLite’s chooser.
-2. Choose **Custom Sound** in the matching alert’s settings.
-3. Use the sidebar **Test** button to preview it. **Clear** removes the imported copy and leaves the original intact.
+1. Select **Custom Sound** in the alert’s sound dropdown and choose a WAV in RuneLite’s file picker.
+2. With **Custom Sound** selected, turn **Preview sound** on (off and back on if needed) to reopen the WAV controls.
+3. Choose **Preview**, **Replace WAV** or **Clear copy**. Clearing leaves the original file intact. Without a saved WAV, this alert stays silent until you import one or choose a built-in sound.
 
-Use a local PCM WAV up to 15 seconds and 8 MB. For best compatibility, choose 16-bit mono or stereo at 44.1 kHz. Convert MP3 files to WAV first. If a preview is silent, check the sidebar status, alert volume and system audio output.
+Use a local PCM WAV up to 15 seconds and 8 MB. For best compatibility, choose 16-bit mono or stereo at 44.1 kHz. Convert MP3 files to WAV first. If a preview is silent, check the alert volume and system audio output.
 
 RuneLite handles audio playback. Short clips work best because a recording that has started can finish after another alert starts or the plugin is disabled. Volume adjustment depends on your audio device supporting gain control. Setting volume to zero always silences the alert.
 

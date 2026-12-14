@@ -24,24 +24,34 @@ public interface ThrallPrayerAlertsConfig extends Config {
     @ConfigItem(keyName="seconds", name="Warning time", description="Seconds before expiration", section=Warning, position=1)
     default int seconds() { return 5; }
 
-    @ConfigItem(keyName="warningSound", name="Warning sound", description="Set custom WAV files and preview in the sidebar", section=Warning, position=2)
+    @ConfigItem(keyName="warningSound", name="Warning sound", description="Choose Custom Sound to import or manage a local WAV", section=Warning, position=2)
     default ReminderSound warningSound() { return ReminderSound.FIVE_SECONDS; }
 
     @Range(min=0, max=100)
     @ConfigItem(keyName="warningVolume", name="Warning volume", description="Volume in percent", section=Warning, position=3)
     default int warningVolume() { return 80; }
 
+    @ConfigItem(keyName="warningPreview", name="Preview sound",
+        description="Turn on to listen now and when changing sounds. For Custom Sound, open WAV controls.",
+        section=Warning, position=4)
+    default boolean warningPreview() { return false; }
+
     @ConfigSection(name="Expiration", description="Expiration settings", position=2)
     String Expiration = "expiration";
     @ConfigItem(keyName="expiration", name="Enable expiration", description="Notify on expiration", section=Expiration, position=0)
     default boolean expiration() { return true; }
 
-    @ConfigItem(keyName="expirationSound", name="Expiration sound", description="Set custom WAV files and preview in the sidebar", section=Expiration, position=1)
+    @ConfigItem(keyName="expirationSound", name="Expiration sound", description="Choose Custom Sound to import or manage a local WAV", section=Expiration, position=1)
     default ReminderSound expirationSound() { return ReminderSound.SUMMON_A_THRALL; }
 
     @Range(min=0, max=100)
     @ConfigItem(keyName="expirationVolume", name="Expiration volume", description="Volume in percent", section=Expiration, position=2)
     default int expirationVolume() { return 80; }
+
+    @ConfigItem(keyName="expirationPreview", name="Preview sound",
+        description="Turn on to listen now and when changing sounds. For Custom Sound, open WAV controls.",
+        section=Expiration, position=3)
+    default boolean expirationPreview() { return false; }
 
     @ConfigSection(name="Low Prayer", description="Prayer point reminders", position=3)
     String PRAYER = "prayerSection";
@@ -53,10 +63,15 @@ public interface ThrallPrayerAlertsConfig extends Config {
     @ConfigItem(keyName="prayerThreshold", name="Prayer threshold", description="Remaining Prayer points (5–15)", section=PRAYER, position=1)
     default int prayerThreshold() { return 10; }
 
-    @ConfigItem(keyName="prayerSound", name="Prayer sound", description="Select Custom Sound to use the Low Prayer WAV in the sidebar", section=PRAYER, position=2)
+    @ConfigItem(keyName="prayerSound", name="Prayer sound", description="Choose Custom Sound to import or manage a local WAV", section=PRAYER, position=2)
     default ReminderSound prayerSound() { return ReminderSound.PRAYER_LOW; }
 
     @Range(min=0, max=100)
     @ConfigItem(keyName="prayerVolume", name="Prayer volume", description="Volume in percent", section=PRAYER, position=3)
     default int prayerVolume() { return 80; }
+
+    @ConfigItem(keyName="prayerPreview", name="Preview sound",
+        description="Turn on to listen now and when changing sounds. For Custom Sound, open WAV controls.",
+        section=PRAYER, position=4)
+    default boolean prayerPreview() { return false; }
 }

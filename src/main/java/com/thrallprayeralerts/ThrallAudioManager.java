@@ -78,9 +78,8 @@ final class ThrallAudioManager {
                     }
                 }
                 SwingUtilities.invokeLater(() -> show.accept(selected != null));
-                report(selected == null ? "Copy cleared" : "WAV imported");
             } catch (Exception e) {
-                report("Check WAV or plugin folder");
+                report("Import or removal failed. Check the plugin folder and use a PCM WAV up to 15 seconds and 8 MB.");
             }
         });
     }
@@ -107,15 +106,14 @@ final class ThrallAudioManager {
                     if (sound != ReminderSound.CUSTOM) cache.put(sound, sample);
                 }
             } catch (Exception e) {
-                report("Check the selected WAV");
+                if (preview) report("Could not read this recording. Check your WAV file.");
                 return;
             }
             if (id != generation.get()) return;
             try {
                 player.play(new ByteArrayInputStream(sample), gain(volume));
-                if (preview) report("Playing preview");
             } catch (Exception e) {
-                report("Check WAV or audio output");
+                if (preview) report("Check WAV or audio output");
             }
         });
     }
