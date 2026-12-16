@@ -62,7 +62,7 @@ final class SoundSettings {
     }
 
     private boolean custom(Alert type) {
-        if (type == Alert.DAMAGE) return config.damageSound() == DamageSound.CUSTOM;
+        if (type == Alert.DAMAGE) return config.damageSound() == ReminderSound.CUSTOM;
         return (type == Alert.WARNING ? config.warningSound()
             : type == Alert.EXPIRATION ? config.expirationSound() : config.prayerSound()) == ReminderSound.CUSTOM;
     }

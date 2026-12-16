@@ -11,25 +11,26 @@ Open the gear beside **Thrall & Prayer Alerts** in RuneLite. Each alert has its 
 | Warning | 5 seconds before expiration, adjustable from 1 to 15 seconds | 5 Seconds |
 | Expiration | When the game clears your active thrall | Summon a Thrall |
 | Low Prayer | When Prayer drops to 10 points or below, adjustable from 5 to 15 | Prayer Low |
-| High damage | A single direct hit of at least 30 HP on your player | High damage (contains profanity) |
+| High damage | A single direct hit of at least 30 HP on your player | Woah HP |
 
 ## High Damage Alerts
 
 Open **High Damage Alerts** to set a threshold of 1 HP or more. Two hits of 20 never count as 40. Healing, poison, venom and blocked hits are ignored. The cooldown starts at 0 ms. Set it to 1000 to allow one alert per second. Up to eight damage clips can overlap. Extra requests are dropped during overload.
 
-Choose **Custom Sound** to import a WAV through RuneLite. If the saved copy is missing or unreadable, the bundled sound plays. To replace the bundled sound when building from source, replace `src/main/resources/high_damage_alert.wav` with a permitted PCM WAV and rebuild.
+Choose **Custom Sound** to import a WAV through RuneLite. If the saved copy is missing or unreadable, the bundled sound plays. To replace the bundled sound when building from source, replace `src/main/resources/woah_hp.wav` with a permitted PCM WAV and rebuild.
 
-For a quiet setup, turn on **Chat notifications** and set the volume of any alert to zero. Enable **Show thrall timer** for a countdown you can move with Alt-drag. It turns yellow during the warning window and red for the last two ticks. Both visual options start off.
+For a quiet setup, turn on **Chat notifications** and set the volume of any alert to zero. Enable **Show thrall timer** for a countdown you can move with Alt-drag. It turns yellow during the warning window and red for the last two ticks. The timer disappears 10 seconds after the countdown reaches zero or the thrall leaves, whichever happens first. Summoning again immediately replaces the previous timer. Both visual options start off.
 
 ## Pick a recording
 
 Keep the plugin enabled and turn on **Preview sound** in any alert section to hear its recording. While preview is on, selecting another built-in sound plays it immediately. Switch preview off and back on to replay. You can preview an alert even when its own alert switch is off.
 
-The following nine recordings are available for thrall and Prayer alerts.
+All four alert sections share the same 16 recordings. Each saves its own selection, volume and custom WAV.
 
-- **Countdowns** — 5 Seconds and 5 Seconds 2
-- **Thrall reminders** — Check Thrall, Forget Lil Buddy, Minions Are Dying, Slave Clock Out, Summon a Thrall and Undead Servant Awaits
-- **Prayer reminder** — Prayer Low
+- **Countdowns** — 5 Seconds, 5 Seconds 2, 5 Seconds 3 and Whisper 5 Seconds
+- **Thrall reminders** — Check Thrall, Thrall Check 2, Forget Lil Buddy, Minions Are Dying, Slave Clock Out, Summon a Thrall, Summon a Thrall 2 and Undead Servant Awaits
+- **Prayer reminders** — Prayer Low, Low Prayer (Urgent) and Prayers
+- **Damage alerts** — Woah HP
 
 Changing the lead time leaves the spoken words unchanged. For a longer warning, try **Check Thrall**.
 
@@ -77,4 +78,4 @@ For testing, see the [in-game checklist](TESTING.md) and the local Gradle report
 
 ## Credits and licensing
 
-[Drerrday](https://github.com/Drerrday) created all ten bundled recordings. The [audio terms](THIRD_PARTY_NOTICES) cover their use with Thrall & Prayer Alerts. The plugin code uses the [BSD 2-Clause License](LICENSE).
+[Drerrday](https://github.com/Drerrday) created all 16 bundled recordings. The [audio terms](THIRD_PARTY_NOTICES) cover their use with Thrall & Prayer Alerts. The plugin code uses the [BSD 2-Clause License](LICENSE).

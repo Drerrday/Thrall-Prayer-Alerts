@@ -24,7 +24,6 @@ final class ThrallAudioManager {
     private final AtomicLong damageGeneration = new AtomicLong();
     private final Semaphore damageSlots = new Semaphore(8);
     private final Queue<Long> damageEnds = new PriorityQueue<>();
-    private byte[] damageDefault;
     private boolean warned;
     private final AtomicLong thrallGeneration = new AtomicLong();
     private final AtomicLong prayerGeneration = new AtomicLong();
@@ -110,11 +109,7 @@ final class ThrallAudioManager {
             if (id != generation.get()) return;
             byte[] sample;
             try {
-                sample = cache.get(sound);
-                if (sample == null) {
-                    sample = read(sound, sound == ReminderSound.CUSTOM ? stored(type) : null);
-                    if (sound != ReminderSound.CUSTOM) cache.put(sound, sample);
-                }
+                sample = sound == ReminderSound.CUSTOM ? read(sound, stored(type)) : bundled(sound);
             } catch (Exception e) {
                 if (preview) report("Could not read this recording. Check your WAV file.");
                 return;
@@ -128,6 +123,16 @@ final class ThrallAudioManager {
         });
     }
 
+    // Only called on the single audio worker.
+    private byte[] bundled(ReminderSound sound) throws IOException {
+        byte[] sample = cache.get(sound);
+        if (sample == null) {
+            sample = read(sound, null);
+            cache.put(sound, sample);
+        }
+        return sample;
+    }
+
     void cancelDamage() {
         damageGeneration.incrementAndGet();
     }
@@ -138,7 +143,7 @@ final class ThrallAudioManager {
             if (preview) report("Volume is zero");
             return;
         }
-        boolean custom = config.damageSound() == DamageSound.CUSTOM;
+        ReminderSound selected = config.damageSound();
         long id = damageGeneration.get();
         if (worker.isShutdown() || !damageSlots.tryAcquire()) return;
         worker.execute(() -> {
@@ -148,7 +153,7 @@ final class ThrallAudioManager {
                 long now = System.nanoTime();
                 while (!damageEnds.isEmpty() && damageEnds.peek() <= now) damageEnds.remove();
                 if (damageEnds.size() >= 8) return;
-                if (custom) {
+                if (selected == ReminderSound.CUSTOM) {
                     try {
                         startDamage(read(ReminderSound.CUSTOM, stored(Alert.DAMAGE)), volume, id);
                         warned = false;
@@ -159,15 +164,8 @@ final class ThrallAudioManager {
                         if (preview) report("Custom WAV unavailable. Playing the default sound.");
                     }
                 }
-                if (damageDefault == null) {
-                    try (InputStream in = getClass().getResourceAsStream("/high_damage_alert.wav")) {
-                        if (in == null) throw new IOException("Missing high_damage_alert.wav");
-                        byte[] bytes = in.readNBytes(8000001);
-                        validateWav(bytes);
-                        damageDefault = bytes;
-                    }
-                }
-                startDamage(damageDefault, volume, id);
+                ReminderSound sound = selected == ReminderSound.CUSTOM ? ReminderSound.WOAH_HP : selected;
+                startDamage(bundled(sound), volume, id);
             } catch (Exception ex) {
                 LOG.warn("Cannot play high damage alert", ex);
                 if (preview) report("Check the high damage recording or audio output.");
@@ -209,7 +207,8 @@ final class ThrallAudioManager {
                 throw new IOException("Expected a local WAV");
             stream = file.openInputStream();
         } else {
-            stream = ThrallAudioManager.class.getResourceAsStream("/" + sound.name().toLowerCase(Locale.ROOT) + ".wav");
+            String name = sound.name().toLowerCase(Locale.ROOT);
+            stream = ThrallAudioManager.class.getResourceAsStream("/" + name + ".wav");
             if (stream == null) throw new IOException("Missing resource");
         }
         try (InputStream in = stream) {

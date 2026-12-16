@@ -53,13 +53,14 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
         damage.reset();
         pending = null;
         loading = false;
-        overlay.line = null;
+        overlay.clear();
         audio.stop();
     }
 
     @Subscribe public synchronized void onConfigChanged(ConfigChanged e) {
         if (!"betterthrallreminder".equals(e.getGroup())) return;
         if ("enabled".equals(e.getKey())) clear();
+        else if ("timer".equals(e.getKey())) overlay.clear();
         else if ("damageEnabled".equals(e.getKey())) {
             damage.reset();
             audio.cancelDamage();
@@ -69,7 +70,7 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
     @Subscribe public synchronized void onGameStateChanged(GameStateChanged e) {
         if (e.getGameState() == GameState.LOADING) {
             loading = true;
-            overlay.line = null;
+            overlay.clear();
         } else if (e.getGameState() != GameState.LOGGED_IN) clear();
     }
 
@@ -106,7 +107,8 @@ public class ThrallPrayerAlertsPlugin extends Plugin {
         pending = null;
         loading = false;
         int left = tracker.remaining(tick);
-        overlay.update(config.timer() ? tracker.name : null, left, config.seconds());
+        if (config.timer()) overlay.update(tracker.name, left, config.seconds(), System.nanoTime());
+        else overlay.clear();
         if (alert != null) {
             audio.play(alert, false);
             if (config.chat()) client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",

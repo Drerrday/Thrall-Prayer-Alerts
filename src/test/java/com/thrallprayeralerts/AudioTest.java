@@ -40,7 +40,7 @@ public class AudioTest {
             assertFalse(Arrays.equals(Arrays.copyOfRange(wav, 128, wav.length), new byte[wav.length - 128]));
             hashes.add(Arrays.hashCode(wav));
         }
-        assertEquals(9, hashes.size());
+        assertEquals(16, hashes.size());
     }
 
     @Test public void missingAndInvalid() throws Exception {
@@ -143,8 +143,8 @@ public class AudioTest {
 
     @Test public void damageAudioFollowsLiveSelectionAndFallsBack() throws Exception {
         class Settings implements ThrallPrayerAlertsConfig {
-            DamageSound sound = DamageSound.DEFAULT;
-            public DamageSound damageSound() { return sound; }
+            ReminderSound sound = new ThrallPrayerAlertsConfig() {}.damageSound();
+            public ReminderSound damageSound() { return sound; }
             public int damageVolume() { return 50; }
         }
         Settings config = new Settings();
@@ -157,7 +157,7 @@ public class AudioTest {
             }
         };
         byte[] bundled;
-        try (InputStream in = getClass().getResourceAsStream("/high_damage_alert.wav")) {
+        try (InputStream in = getClass().getResourceAsStream("/woah_hp.wav")) {
             bundled = in.readAllBytes();
         }
         ThrallAudioManager audio = new ThrallAudioManager(() -> dir, config, msg -> {}, player);
@@ -166,7 +166,10 @@ public class AudioTest {
             audio.play(Alert.DAMAGE, false);
             assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
             assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
-            config.sound = DamageSound.CUSTOM;
+            config.sound = ReminderSound.PRAYERS;
+            audio.play(Alert.DAMAGE, true);
+            assertArrayEquals(ThrallAudioManager.read(config.sound, null), clips.poll(3, TimeUnit.SECONDS));
+            config.sound = ReminderSound.CUSTOM;
             audio.play(Alert.DAMAGE, false);
             assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
             Filepath file = dir.joinSegment("damage.wav");
@@ -177,7 +180,7 @@ public class AudioTest {
             file.write("corrupt");
             audio.play(Alert.DAMAGE, false);
             assertArrayEquals(bundled, clips.poll(3, TimeUnit.SECONDS));
-            for (int i = 0; i < 5; i++) assertEquals(-6.02f, gains.remove(), 0.01f);
+            for (int i = 0; i < 6; i++) assertEquals(-6.02f, gains.remove(), 0.01f);
         } finally {
             audio.close();
         }
@@ -201,6 +204,36 @@ public class AudioTest {
                 assertFalse(Arrays.equals(prayer, clip));
             }
             assertArrayEquals(prayer, clips.poll(3, TimeUnit.SECONDS));
+        } finally {
+            audio.close();
+        }
+    }
+
+    @Test public void sharedLibraryKeepsIndependentSelections() throws Exception {
+        ThrallPrayerAlertsConfig config = new ThrallPrayerAlertsConfig() {
+            public ReminderSound warningSound() { return ReminderSound.WHISPER_5_SECONDS; }
+            public ReminderSound expirationSound() { return ReminderSound.SUMMON_A_THRALL_2; }
+            public ReminderSound prayerSound() { return ReminderSound.LOW_PRAYER_URGENT; }
+            public ReminderSound damageSound() { return ReminderSound.WOAH_HP; }
+        };
+        BlockingQueue<byte[]> clips = new LinkedBlockingQueue<>();
+        AudioPlayer player = new AudioPlayer() {
+            @Override public void play(InputStream in, float gain) throws IOException {
+                clips.add(in.readAllBytes());
+            }
+        };
+        ThrallAudioManager audio = new ThrallAudioManager(() -> dir, config, msg -> {}, player);
+        try {
+            Map<Alert, ReminderSound> sounds = Map.of(Alert.WARNING, config.warningSound(),
+                Alert.EXPIRATION, config.expirationSound(), Alert.PRAYER, config.prayerSound(),
+                Alert.DAMAGE, config.damageSound());
+            for (Alert alert : Alert.values()) {
+                for (boolean preview : new boolean[]{true, false}) {
+                    audio.play(alert, preview);
+                    assertArrayEquals(ThrallAudioManager.read(sounds.get(alert), null),
+                        clips.poll(3, TimeUnit.SECONDS));
+                }
+            }
         } finally {
             audio.close();
         }

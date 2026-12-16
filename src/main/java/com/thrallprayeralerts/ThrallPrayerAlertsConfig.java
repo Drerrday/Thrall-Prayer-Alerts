@@ -85,8 +85,8 @@ public interface ThrallPrayerAlertsConfig extends Config {
     @ConfigItem(keyName="damageThreshold", name="Damage threshold", description="Minimum HP lost in one hit", section=DAMAGE, position=1)
     default int damageThreshold() { return 30; }
 
-    @ConfigItem(keyName="damageSound", name="High damage sound", description="Select Custom Sound to import a WAV. Default contains profanity.", section=DAMAGE, position=2)
-    default DamageSound damageSound() { return DamageSound.DEFAULT; }
+    @ConfigItem(keyName="damageSound", name="High damage sound", description="Select Custom Sound to import a WAV. Default is Woah HP.", section=DAMAGE, position=2)
+    default ReminderSound damageSound() { return ReminderSound.WOAH_HP; }
 
     @Range(min=0, max=100)
     @ConfigItem(keyName="damageVolume", name="Alert volume", description="Volume in percent", section=DAMAGE, position=3)

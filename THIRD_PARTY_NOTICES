@@ -2,7 +2,7 @@
 
 Copyright © 2026 Drerrday
 
-Drerrday created the ten WAV recordings listed below. These recordings are separate from the software covered by the BSD 2-Clause License.
+Drerrday created the 16 WAV recordings listed below. These recordings are separate from the software covered by the BSD 2-Clause License.
 
 Drerrday grants the Thrall & Prayer Alerts maintainers and RuneLite Plugin Hub operators nonexclusive, royalty-free permission to host, copy, package and distribute these unmodified recordings as part of Thrall & Prayer Alerts in its source repository and through the RuneLite Plugin Hub. Players may download, install and play the recordings with the plugin.
 
@@ -21,4 +21,10 @@ This permission does not cover standalone redistribution, use in other projects 
 | Slave Clock Out | [slave_clock_out.wav](src/main/resources/slave_clock_out.wav) |
 | Summon a Thrall | [summon_a_thrall.wav](src/main/resources/summon_a_thrall.wav) |
 | Undead Servant Awaits | [undead_servant_awaits.wav](src/main/resources/undead_servant_awaits.wav) |
-| High damage (SHE-IT.WAV) | [high_damage_alert.wav](src/main/resources/high_damage_alert.wav) |
+| 5 Seconds 3 | [five_seconds_3.wav](src/main/resources/five_seconds_3.wav) |
+| Whisper 5 Seconds | [whisper_5_seconds.wav](src/main/resources/whisper_5_seconds.wav) |
+| Low Prayer (Urgent) | [low_prayer_urgent.wav](src/main/resources/low_prayer_urgent.wav) |
+| Prayers | [prayers.wav](src/main/resources/prayers.wav) |
+| Summon a Thrall 2 | [summon_a_thrall_2.wav](src/main/resources/summon_a_thrall_2.wav) |
+| Thrall Check 2 | [thrall_check_2.wav](src/main/resources/thrall_check_2.wav) |
+| Woah HP | [woah_hp.wav](src/main/resources/woah_hp.wav) |
